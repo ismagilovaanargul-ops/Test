@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRM</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top" hidden>
+  <nav aria-label="Разделы">
+    <button data-act="view" data-id="board">Воронка</button>
+    <button data-act="view" data-id="clients">Клиенты</button>
+    <button data-act="view" data-id="settings">Настройки</button>
+  </nav>
+  <span id="sync" class="stat" role="status"></span>
+  <button class="btn" data-act="client">Новый клиент</button>
+  <button class="btn main" data-act="deal">Новая сделка</button>
+</header>
+<div id="warn" role="alert" hidden></div>
+<main id="main"></main>
+<dialog id="dlg" aria-labelledby="dlgTitle"></dialog>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+<script src="app.js"></script>
+<script src="cloud.js"></script>
+</body>
+</html>
