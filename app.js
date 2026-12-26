@@ -51,7 +51,7 @@ function render() {
   document.querySelectorAll('nav button').forEach(b => b.dataset.id === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   const q = $('#q'), focus = q && document.activeElement === q ? q.selectionStart : null;
   const left = $('.board')?.scrollLeft;
-  $('#main').innerHTML = { board: boardView, clients: clientsView, settings: settingsView }[view]();
+  $('#main').innerHTML = { board: boardView, clients: clientsView, assistant: assistantView, settings: settingsView }[view]();
   if (left && $('.board')) $('.board').scrollLeft = left;
   if (focus !== null && $('#q')) { $('#q').focus(); $('#q').setSelectionRange(focus, focus); }
 }

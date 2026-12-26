@@ -43,7 +43,7 @@ async function push() {
 function reset() {
   clearTimeout(retry); clearTimeout(toastTimer); $('#toast').hidden = true; // «Отменить» относится к прежним данным
   user = null; version = 0; queued = failed = locked = false; db = blank(); view = 'board'; query = ''; status('');
-  dirty = false; if (dlg.open) dlg.close(); dlg.innerHTML = '';
+  resetChat(); dirty = false; if (dlg.open) dlg.close(); dlg.innerHTML = '';
   $('#warn').hidden = true; $('#top').hidden = true;
 }
 
