@@ -25,7 +25,8 @@ async function ask(text) {
   let answer, code;
   for (let i = 0; i < 20 && unsaved(); i++) await new Promise(r => setTimeout(r, 250));
   if (mine !== chat) return;
-  if (unsaved()) code = 'unsaved';
+  if (demo) answer = 'Это демо, ИИ здесь не подключён. После входа ответ выглядит примерно так:\n\nДольше всех без движения:\n- «Ремонт офиса», Борис Пример, 850 000 ₸: 16 дней на этапе «Переговоры»';
+  else if (unsaved()) code = 'unsaved';
   else {
     const messages = mine.filter(m => !m.failed).slice(-11).map(m => ({ role: m.role, content: m.content.slice(0, 8000) }));
     const { data, error } = await sb.functions.invoke('assistant', { body: { messages, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone } });

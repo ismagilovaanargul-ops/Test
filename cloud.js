@@ -3,14 +3,14 @@
 const linkError = /[#&?]error(_code|_description)?=/.test(location.hash + location.search);
 const sb = supabase.createClient('https://htpzgftwuhomhwjwhkca.supabase.co', 'sb_publishable_dm7RSwu4rxCT895GaCppVQ_7eHLKYlo');
 
-let user = null, version = 0, sending = false, queued = false, failed = false, retry, recovery = false;
+let user = null, version = 0, sending = false, queued = false, failed = false, retry, recovery = false, demo = false;
 const revs = new Set(); // метки наших записей: отличают потерянный ответ от чужого изменения
 const unsaved = () => sending || queued || failed;
 const status = t => { $('#sync').textContent = t; };
 const fetchRow = () => sb.from('crm_data').select('data,version').maybeSingle();
 
 async function push() {
-  if (locked || !user) return;
+  if (locked || !user || demo) return;
   clearTimeout(retry);
   if (sending) { queued = true; return; }
   sending = true;
@@ -42,7 +42,7 @@ async function push() {
 
 function reset() {
   clearTimeout(retry); clearTimeout(toastTimer); $('#toast').hidden = true; // «Отменить» относится к прежним данным
-  user = null; version = 0; queued = failed = locked = false; db = blank(); view = 'board'; query = ''; status('');
+  user = null; demo = false; version = 0; queued = failed = locked = false; db = blank(); view = 'board'; query = ''; status('');
   resetChat(); dirty = false; if (dlg.open) dlg.close(); dlg.innerHTML = '';
   $('#warn').hidden = true; $('#top').hidden = true;
 }
@@ -61,9 +61,29 @@ async function enter(u) {
   $('#top').hidden = false; render();
 }
 
+// Демо без входа: выдуманные данные только в памяти страницы, запросов к базе и ИИ нет
+function startDemo() {
+  reset(); demo = true; user = { id: 'demo', email: 'Демо-режим без аккаунта' };
+  const ago = n => Date.now() - n * 864e5;
+  const [s1, s2, s3, s4, won, lost] = db.stages.map(s => s.id);
+  const client = (id, name, company, source, days, text) => ({ id, name, company, phone: '+7 700 000 00 00', email: id + '@example.com', source, created: ago(days + 5), log: [{ id: id + 'n', text, at: ago(days) }] });
+  const deal = (id, title, clientId, amount, stageId, days) => ({ id, title, clientId, amount, stageId, note: '', created: ago(days + 3), moved: ago(days) });
+  db.clients = [
+    client('c1', 'Анна Пример', 'Кафе «Образец»', 'Instagram', 2, 'Обсудили меню и сроки'),
+    client('c2', 'Борис Пример', 'ТОО «Макет»', 'Рекомендация', 16, 'Просил перезвонить после праздников'),
+    client('c3', 'Вера Пример', '', 'Сайт', 5, 'Отправила список пожеланий'),
+    client('c4', 'Глеб Пример', 'ИП «Проба»', 'Instagram', 1, 'Ждёт счёт')
+  ];
+  db.deals = [
+    deal('d1', 'Дизайн меню', 'c1', 120000, s1, 0), deal('d2', 'Ремонт офиса', 'c2', 850000, s2, 16), deal('d3', 'Фотосъёмка', 'c3', 90000, s3, 5),
+    deal('d4', 'Обслуживание сайта', 'c4', 240000, s4, 1), deal('d5', 'Вывеска', 'c1', 310000, won, 0), deal('d6', 'Реклама', 'c2', 150000, lost, 8)
+  ];
+  status('Демо: не сохраняется'); $('#top').hidden = false; render();
+}
+
 // Подтягивает правки с другого устройства, когда вкладка снова на экране
 async function refresh() {
-  const busy = () => !user || unsaved() || locked || dlg.open || $('#top').hidden || document.activeElement?.matches('input,select');
+  const busy = () => !user || demo || unsaved() || locked || dlg.open || $('#top').hidden || document.activeElement?.matches('input,select');
   if (document.hidden || busy()) return;
   const v = version, u = user, { data } = await fetchRow();
   if (!data || busy() || u !== user || v !== version || data.version <= v) return;
@@ -83,7 +103,7 @@ function authView(mode = 'in', message = '') {
   ${mode === 'recover' ? '' : field('Почта', 'email', '', 'type="email" required autocomplete="email"')}
   ${mode === 'forgot' ? '' : field(mode === 'in' ? 'Пароль' : 'Пароль, не короче 8 символов', 'password', '', `type="password" required ${mode === 'in' ? 'autocomplete="current-password"' : 'minlength="8" autocomplete="new-password"'}`)}
   <p id="authMsg" role="alert">${esc(message)}</p><button class="btn main">${m[1]}</button>
-  ${mode === 'in' ? link('up', 'Зарегистрироваться') + link('forgot', 'Забыли пароль?') : mode === 'recover' ? '' : link('in', 'Вернуться ко входу')}</form>`;
+  ${mode === 'in' ? '<button type="button" class="btn" data-act="demo">Посмотреть без входа</button>' + link('up', 'Зарегистрироваться') + link('forgot', 'Забыли пароль?') : mode === 'recover' ? '' : link('in', 'Вернуться ко входу')}</form>`;
 }
 
 function authError(e) {
@@ -115,7 +135,9 @@ document.addEventListener('submit', async e => {
 
 actions.auth = el => authView(el.dataset.id);
 actions.reload = () => location.reload();
+actions.demo = startDemo;
 actions.logout = async () => {
+  if (demo) { reset(); return authView(); }
   if (unsaved() && !confirm('Последние изменения ещё не сохранены. Всё равно выйти?')) return;
   await sb.auth.signOut({ scope: 'local' });
 };
